@@ -1,6 +1,6 @@
 # Next.js App Router Boilerplate
 
-A production-oriented starter built on **Next.js 16 + App Router** with **TypeScript**, **Tailwind CSS v4**, **shadcn/ui**, and quality tooling out of the box.
+A starter built on **Next.js 16 + App Router** with **TypeScript**, **Tailwind CSS v4**, **shadcn/ui**, and quality tooling out of the box.
 
 ## What's included
 
@@ -12,17 +12,20 @@ A production-oriented starter built on **Next.js 16 + App Router** with **TypeSc
 - Husky + lint-staged pre-commit checks
 - CI workflow for lint, typecheck, and build
 - Sample API route: `GET /api/health`
+- Agentation visual feedback toolbar in development
 
 ## Tech stack
 
-- **Framework:** `next@16.2.1`
+- **Framework:** `next@^16.4.5`
+- **React:** `react@19.2.4` and `react-dom@19.2.4`
 - **UI:** Tailwind CSS v4, shadcn/ui, Radix UI, Lucide icons
 - **Language:** TypeScript 5
 - **Quality:** ESLint, Prettier, Husky, lint-staged
 
 ## Prerequisites
 
-- Node.js **20.9+** (recommended: latest Node 20 LTS)
+- Node.js **24.11.1**, pinned in `.nvmrc`. Run `nvm install && nvm use` if you use nvm.
+- The current lint-staged version requires Node.js **22.22.1+**, even though Next.js itself supports Node.js 20.9+.
 - npm (project currently uses `package-lock.json`)
 
 ### Use This As a Template
@@ -61,8 +64,10 @@ bunx create-next-app@latest . -e https://github.com/tunicalabs-media/nextjs-boil
 2. Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
+
+`npm ci` uses the committed lockfile and the repository’s `.npmrc` (`legacy-peer-deps=true`). The `prepare` script installs Husky Git hooks.
 
 ### Development
 
@@ -74,6 +79,35 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) to view your application.
 
+## Example routes
+
+| Route         | Purpose                                                                     |
+| ------------- | --------------------------------------------------------------------------- |
+| `/`           | Boilerplate landing page                                                    |
+| `/dashboard`  | Server Component fetching six demo posts from JSONPlaceholder               |
+| `/examples`   | Client Component with a counter, media-query hook, and client-side fetching |
+| `/api/health` | JSON health response with status, timestamp, and process uptime             |
+
+The dashboard and client examples depend on JSONPlaceholder. The dashboard currently has no data fallback, so an unavailable API can fail rendering or prerendering during a build. The root layout also loads Google fonts through `next/font/google`, which requires network access during a build.
+
+## Environment configuration
+
+Local development works with the defaults in `src/constants.ts`. To override them, create `.env.local` at the repository root:
+
+```dotenv
+NEXT_PUBLIC_APP_NAME="Next.js Boilerplate"
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+API_BASE_URL=http://localhost:3000
+```
+
+| Variable               | Current use                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_NAME` | Exports `APP_NAME`; not yet connected to the layout metadata                       |
+| `NEXT_PUBLIC_APP_URL`  | Exports `APP_URL`; not yet connected to the layout metadata                        |
+| `API_BASE_URL`         | Base URL for the `apiFetcher` helper; does not change the JSONPlaceholder demo URL |
+
+The root layout currently hardcodes its metadata URL and branding. Setting these environment variables alone does not update that metadata.
+
 ## Available scripts
 
 - `npm run dev` — start development server
@@ -84,6 +118,7 @@ Open [http://localhost:3000](http://localhost:3000) to view your application.
 - `npm run typecheck` — run TypeScript type checks
 - `npm run format` — format with Prettier
 - `npm run format:check` — verify formatting only
+- `npm run prepare` — install Husky Git hooks (also runs during dependency installation)
 
 ## Project structure
 
@@ -92,8 +127,8 @@ Open [http://localhost:3000](http://localhost:3000) to view your application.
 │   ├── app/
 │   │   ├── api/
 │   │   │   └── health/route.ts     # Route Handler example
-│   │   ├── dashboard/page.tsx      # Server component example
-│   │   ├── examples/page.tsx       # Client component example ('use client')
+│   │   ├── dashboard/             # Server example and loading UI
+│   │   ├── examples/              # Client example and route metadata layout
 │   │   ├── error.tsx               # Segment error boundary
 │   │   ├── global-error.tsx        # Root-level error UI
 │   │   ├── loading.tsx             # Route loading UI
@@ -103,6 +138,7 @@ Open [http://localhost:3000](http://localhost:3000) to view your application.
 │   ├── components/
 │   │   ├── shared/                 # App-level shared UI
 │   │   └── ui/                     # shadcn/ui components
+│   ├── constants.ts               # Environment defaults and breakpoints
 │   ├── hooks/
 │   ├── lib/
 │   ├── services/
@@ -118,6 +154,8 @@ Open [http://localhost:3000](http://localhost:3000) to view your application.
 - Keep API endpoints in `src/app/**/route.ts`
 - Keep shared UI in `src/components`, domain logic in `src/services`/`src/lib`
 - Ensure code passes lint, typecheck, and build before merging
+
+Before changing fetching, metadata, ISR, or API integration, follow [the fetch-pattern skill](.agents/skills/fetch-pattern/SKILL.md). Its reference describes the target architecture for new data-layer work; the current demo uses `src/services/api.ts` and `src/lib/fetcher.ts`.
 
 ## Critical guardrails
 
@@ -158,11 +196,14 @@ Important: each tool decides how strongly it follows repository instructions, bu
 
 ## Git hooks and CI
 
-- Pre-commit runs lint + format on staged files via lint-staged
-- GitHub Actions workflow (`.github/workflows/quality-gate.yml`) runs:
+- Pre-commit runs the full TypeScript check, then lint-staged.
+- lint-staged applies ESLint fixes and Prettier to staged JavaScript/TypeScript files, and Prettier to staged JSON, Markdown, and CSS files.
+- GitHub Actions workflow (`.github/workflows/quality-gate.yml`) runs on pull requests targeting `main` or `develop`:
   1. Lint
   2. Typecheck
   3. Build
+
+The workflow currently selects Node.js 20, which differs from `.nvmrc` and falls below the current lint-staged Node.js requirement. Align the workflow runtime with `.nvmrc` when updating CI.
 
 ## Recommended workflow
 
@@ -174,10 +215,14 @@ Important: each tool decides how strongly it follows repository instructions, bu
 
 ## Deployment
 
-Standard Next.js deployment works (Vercel, Docker, self-hosted Node runtime, etc.).
+Build and run with a Node.js deployment or a Next.js hosting provider. This repository does not include a Dockerfile or standalone-output configuration.
 
 - Build: `npm run build`
 - Start: `npm run start`
+
+Before deploying, replace the `https://example.com` metadata base in `src/app/layout.tsx` with environment-driven configuration, update the branding, and add or replace the referenced `/opengraph-image.png` (currently absent from `public/`). Provide a fallback or replace the external demo data dependency as appropriate.
+
+Agentation is rendered only when `NODE_ENV` is `development`.
 
 ## Helpful references
 
