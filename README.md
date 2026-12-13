@@ -16,17 +16,22 @@ A starter built on **Next.js 16 + App Router** with **TypeScript**, **Tailwind C
 
 ## Tech stack
 
-- **Framework:** `next@^16.4.5`
-- **React:** `react@19.2.4` and `react-dom@19.2.4`
-- **UI:** Tailwind CSS v4, shadcn/ui, Radix UI, Lucide icons
-- **Language:** TypeScript 5
-- **Quality:** ESLint, Prettier, Husky, lint-staged
+Versions below reflect the committed [npm lockfile](package-lock.json).
+
+| Area            | Packages                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| Framework       | Next.js 16.5.1 with the App Router                                                           |
+| React           | React and React DOM 19.2.4                                                                   |
+| Language        | TypeScript 5.9.3 in strict mode                                                              |
+| UI              | Tailwind CSS 4.2.2, shadcn CLI 4.24.1, Radix UI 1.8.4, Lucide React 1.91.0                   |
+| Quality         | ESLint 9.39.5, `eslint-config-next` 16.5.1, Prettier 3.10.2, Husky 9.1.7, lint-staged 17.7.0 |
+| Visual feedback | Agentation 3.1.2 in development                                                              |
 
 ## Prerequisites
 
-- Node.js **24.11.1**, pinned in `.nvmrc`. Run `nvm install && nvm use` if you use nvm.
-- The current lint-staged version requires Node.js **22.22.1+**, even though Next.js itself supports Node.js 20.9+.
-- npm (project currently uses `package-lock.json`)
+- Use Node.js **24.11.1**, pinned in [`.nvmrc`](.nvmrc). Run `nvm install && nvm use` if you use nvm.
+- The locked version of lint-staged requires Node.js **22.22.1 or later**.
+- Use npm for installs in this repository. `npm ci` installs the locked dependencies.
 
 ### Use This As a Template
 
@@ -198,12 +203,12 @@ Important: each tool decides how strongly it follows repository instructions, bu
 
 - Pre-commit runs the full TypeScript check, then lint-staged.
 - lint-staged applies ESLint fixes and Prettier to staged JavaScript/TypeScript files, and Prettier to staged JSON, Markdown, and CSS files.
-- GitHub Actions workflow (`.github/workflows/quality-gate.yml`) runs on pull requests targeting `main` or `develop`:
+- The [Quality Gate workflow](.github/workflows/quality-gate.yml) runs `npm ci` and the following checks on pull requests targeting `main` or `develop`:
   1. Lint
   2. Typecheck
   3. Build
 
-The workflow currently selects Node.js 20, which differs from `.nvmrc` and falls below the current lint-staged Node.js requirement. Align the workflow runtime with `.nvmrc` when updating CI.
+The workflow currently uses Node.js 20, which is below lint-staged's minimum. lint-staged runs in the local pre-commit hook.
 
 ## Recommended workflow
 
